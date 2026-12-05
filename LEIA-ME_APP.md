@@ -30,3 +30,11 @@ Abra o endereço no **Chrome do Android** > menu ⋮ > **Instalar app** (ou *Adi
 - O preço enviado ao cliente é mantido exatamente como no PDF; o custo e o lucro são recalculados no PC.
 - Faça o **Backup** (Config) de vez em quando: se limpar os dados do Chrome, os orçamentos que não foram enviados ao PC são perdidos.
 - Para atualizar o app no futuro: troque os arquivos no GitHub e mude `VERSAO` em `sw.js` (ex.: `tsp3d-app-v2`).
+
+## Atualização v2 (dezembro/2026)
+- Novo visual "vidro" (grafite com brilho âmbar), igual ao sistema do PC, com menu inferior em cápsula.
+- **Valor final por peça:** em cada peça há o campo "Valor final unitário". Se preenchido, vale no orçamento e no PDF; a diferença para o calculado vira lucro.
+- **PDF:** nas Observações aparece o total de filamento (g) e o tempo total de impressão.
+- Orçamentos aprovados, ao serem importados no PC, viram **ordem de produção** com o mesmo número (série 5001+).
+- Para atualizar: publique os arquivos novos no mesmo lugar (GitHub Pages) e abra o app com internet uma vez; feche e abra de novo para carregar a versão nova. Seus orçamentos e configurações são mantidos.
+- O cadastro de produtos continua só no sistema do PC.

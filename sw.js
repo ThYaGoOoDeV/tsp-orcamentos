@@ -1,5 +1,5 @@
 // Guarda o app no celular para abrir sem internet. Troque a versão ao atualizar os arquivos.
-var VERSAO = 'tsp3d-app-v1';
+var VERSAO = 'tsp3d-app-v2';
 var ARQUIVOS = ['./', 'index.html', 'style.css', 'app.js', 'pdf.js', 'fonts.js', 'logo_pdf.jpg', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', function (e) {

@@ -191,15 +191,18 @@
     d.text('TOTAL', R - 42, y + 5.8, { size: 12, bold: true, align: 'r' });
     d.text(brl(o.total), R - 2, y + 5.8, { size: 12, bold: true, align: 'r' });
     y += 8;
-    if ((o.observacoes || '').trim()) {
-      y += 9;
-      if (y + 20 > 272) y = fundo();
-      d.text('Observações', L, y, { size: 9.5, bold: true });
-      d.wrap(o.observacoes, CW, 9.5, false).forEach(function (l, k) {
-        if (y + 5 > 275) y = fundo();
-        y += 4.8; d.text(l, L, y, { size: 9.5 });
-      });
-    }
+    var gramas = 0, minutos = 0;
+    o.itens.forEach(function (it) { gramas += (it.peso_g || 0) * it.qtd; minutos += (it.tempo_min || 0) * it.qtd; });
+    var hh = ('0' + Math.floor(minutos / 60)).slice(-2) + ':' + ('0' + (minutos % 60)).slice(-2);
+    y += 9;
+    if (y + 20 > 272) y = fundo();
+    d.text('Observações', L, y, { size: 9.5, bold: true });
+    var linhas = ['Total de material (filamento): ' + gramas + ' g  |  Tempo total de impressão: ' + hh];
+    if ((o.observacoes || '').trim()) linhas = linhas.concat(d.wrap(o.observacoes, CW, 9.5, false));
+    linhas.forEach(function (l) {
+      if (y + 5 > 275) y = fundo();
+      y += 4.8; d.text(l, L, y, { size: 9.5 });
+    });
     y += 12;
     if (y > 275) y = fundo();
     d.text('Obrigado pela preferência!', W / 2, y, { size: 11, bold: true, color: '#b07d00', align: 'c' });

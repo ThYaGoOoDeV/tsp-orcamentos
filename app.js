@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var KEY = 'tsp3d_app_v1', APP_VERSAO = 1;
+  var KEY = 'tsp3d_app_v1', APP_VERSAO = 2;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
@@ -75,8 +75,9 @@
     var maquina = it.tempo_min / 60 * (1 + falha) * (imp ? imp.custo_h : 0);
     var mao = it.mo_min / 60 * p.valor_hora_mo;
     var custo = material + maquina + mao + it.embalagem;
-    var preco = div > 0 ? r2(custo * (1 + margem) / div) : 0;
-    return {custo: custo, preco: preco, total: r2(preco * it.qtd)};
+    var calc = div > 0 ? r2(custo * (1 + margem) / div) : 0;
+    var preco = it.preco_final > 0 ? r2(it.preco_final) : calc;
+    return {custo: custo, calc: calc, preco: preco, total: r2(preco * it.qtd)};
   }
   function calcOrc(itens, descPct, frete) {
     var sub = 0, custo = 0, p = S.cfg.precos, div = 1 - p.taxas_pct / 100 - p.imposto_pct / 100;
@@ -106,7 +107,7 @@
   }
   function linhaVazia() {
     var imp = S.cfg.impressoras[0];
-    return {cod: '', descricao: '', qtd: '1', insumo_id: '', peso_g: '', tempo: '', impressora_id: imp ? String(imp.id) : '', mo: '', emb: ''};
+    return {cod: '', descricao: '', qtd: '1', insumo_id: '', peso_g: '', tempo: '', impressora_id: imp ? String(imp.id) : '', mo: '', emb: '', final: ''};
   }
   function opts(lista, sel, vazio, rot) {
     return (vazio ? '<option value=""></option>' : '') + lista.map(function (x) {
@@ -125,6 +126,8 @@
       '<div><label>Impressora</label><select name="impressora_id">' + opts(S.cfg.impressoras, l.impressora_id, true) + '</select></div></div>' +
       '<div class="g2"><div><label>Mão de obra/peça (HH:MM)</label><input name="mo" class="hhmm" inputmode="numeric" placeholder="00:00" value="' + esc(l.mo) + '"></div>' +
       '<div><label>Embalagem/peça (R$)</label><input name="emb" inputmode="decimal" value="' + esc(l.emb) + '"></div></div>' +
+      '<div class="g2"><div><label>Valor final unitário (R$) — opcional</label><input name="final" inputmode="decimal" placeholder="ex.: 22,00" value="' + esc(l.final) + '"></div>' +
+      '<div><label>Calculado (unit.)</label><div class="calc-v pc">-</div></div></div>' +
       '<div class="preco"><span class="muted">Valor unitário · total</span><span class="pl">-</span></div></div>';
   }
   function telaNovo() {
@@ -170,8 +173,8 @@
       var l = d.itens[i];
       if (!String(l.descricao).trim()) continue;
       var it = {cod: String(l.cod).trim(), descricao: String(l.descricao).trim(), qtd: parseNum(l.qtd || '1'), insumo_id: l.insumo_id, peso_g: parseNum(l.peso_g),
-                tempo_min: parseHHMM(l.tempo), impressora_id: l.impressora_id, mo_min: parseHHMM(l.mo), embalagem: parseNum(l.emb)};
-      var ruim = ['qtd', 'peso_g', 'tempo_min', 'mo_min', 'embalagem'].filter(function (k) { return isNaN(it[k]) || it[k] < 0; });
+                tempo_min: parseHHMM(l.tempo), impressora_id: l.impressora_id, mo_min: parseHHMM(l.mo), embalagem: parseNum(l.emb), preco_final: parseNum(l.final)};
+      var ruim = ['qtd', 'peso_g', 'tempo_min', 'mo_min', 'embalagem', 'preco_final'].filter(function (k) { return isNaN(it[k]) || it[k] < 0; });
       if (ruim.length || it.qtd < 1 || Math.round(it.qtd) !== it.qtd) {
         if (estrito) throw new Error('Peça ' + (i + 1) + ': confira quantidade, peso, tempos (HH:MM) e embalagem.');
         continue;
@@ -191,7 +194,7 @@
     ps.forEach(function (el) {
       var l = lerLinha(el), pl = $('.pl', el);
       var it = itensValidos({itens: [l]}, false)[0];
-      if (it) { var c = calcItem(it); pl.textContent = brl(c.preco) + ' · ' + brl(c.total); } else pl.textContent = '-';
+      if (it) { var c = calcItem(it); pl.textContent = brl(c.preco) + ' · ' + brl(c.total); $('.pc', el).textContent = brl(c.calc); var fi = $('[name=final]', el); fi.placeholder = numStr(c.calc); } else { pl.textContent = '-'; $('.pc', el).textContent = '-'; }
     });
     var dp = parseNum(d.desconto_pct), fr = parseNum(d.frete);
     var r = calcOrc(validos, isNaN(dp) ? 0 : dp, isNaN(fr) ? 0 : fr);
@@ -267,7 +270,7 @@
         var imp = S.cfg.impressoras.filter(function (x) { return String(x.id) === String(it.impressora_id); })[0];
         return {cod: it.cod, descricao: it.descricao, qtd: it.qtd, insumo_id: it.insumo_id || null, insumo_nome: fil ? fil.nome : '', peso_g: it.peso_g,
                 tempo_min: it.tempo_min, impressora_id: it.impressora_id || null, impressora_nome: imp ? imp.nome : '', mo_min: it.mo_min,
-                embalagem: it.embalagem, preco_unit: c.preco};
+                embalagem: it.embalagem, preco_unit: c.preco, preco_calc: c.calc, preco_final: it.preco_final > 0 ? it.preco_final : null};
       });
       var r = calcOrc(itens, dp, fr);
       var existente = d.editUid && S.orcs.filter(function (o) { return o.uid === d.editUid; })[0];
@@ -369,7 +372,7 @@
     if (t.id === 'compartilhar') {
       var lista = S.orcs.filter(function (o) { return S.sel[o.uid]; });
       var abertos = lista.filter(function (o) { return o.status === 'Aberto'; }).length;
-      if (abertos && !confirm(abertos + ' orçamento(s) ainda estão "em aberto". Enviar mesmo assim? (entram no PC sem ir para a produção)')) return;
+      if (abertos && !confirm(abertos + ' orçamento(s) ainda estão "em aberto". Enviar mesmo assim? (entram no PC sem virar ordem de produção)')) return;
       return exportarOrcs(lista);
     }
     var u = t.dataset && t.dataset.u, a = t.dataset && t.dataset.a;
@@ -380,7 +383,7 @@
       S.draft = {editUid: o.uid, data: o.data, cliente: o.cliente, contato: o.contato, prazo_dias: String(o.prazo_dias), forma_pagamento: o.forma_pagamento,
                  desconto_pct: numStr(o.desconto_pct, 2).replace(/,00$/, ''), frete: numStr(o.frete), observacoes: o.observacoes,
                  itens: o.itens.map(function (i) { return {cod: i.cod || '', descricao: i.descricao, qtd: String(i.qtd), insumo_id: i.insumo_id == null ? '' : String(i.insumo_id),
-                   peso_g: String(i.peso_g), tempo: fmtHHMM(i.tempo_min), impressora_id: i.impressora_id == null ? '' : String(i.impressora_id), mo: fmtHHMM(i.mo_min), emb: numStr(i.embalagem)}; })};
+                   peso_g: String(i.peso_g), tempo: fmtHHMM(i.tempo_min), impressora_id: i.impressora_id == null ? '' : String(i.impressora_id), mo: fmtHHMM(i.mo_min), emb: numStr(i.embalagem), final: i.preco_final > 0 ? numStr(i.preco_final) : ''}; })};
       salvar(); return ir('novo');
     }
     if (a === 'aprovar') { o.status = 'Aprovado'; o.data_aprovacao = hoje(); o.exportado_em = null; }
